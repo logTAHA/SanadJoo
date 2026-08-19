@@ -8,12 +8,15 @@ ENV PYTHONUNBUFFERED=1
 # Set work directory
 WORKDIR /app
 
-# Install system dependencies
+# Install system dependencies REQUIRED FOR COMPILING PSYCOPG AND CHROMA-HNSWLIB
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         postgresql-client \
         build-essential \
         libpq-dev \
+        python3-dev \
+        g++ \
+        gcc \
     && rm -rf /var/lib/apt/lists/*
 
 # Install python dependencies
