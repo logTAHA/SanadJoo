@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   web:
@@ -35,7 +34,7 @@ services:
     restart: always
 
   chromadb:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:0.4.24
     volumes:
       - chroma_data:/chroma/chroma
     ports:
