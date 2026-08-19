@@ -34,7 +34,7 @@ services:
     restart: always
 
   chromadb:
-    image: chromadb/chroma:0.4.24
+    image: chromadb/chroma:latest
     volumes:
       - chroma_data:/chroma/chroma
     ports:
