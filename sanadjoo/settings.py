@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'apps.documents',
     'apps.qa',
+    'drf_spectacular',
     'django.contrib.staticfiles',
 ]
 
@@ -130,11 +131,18 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# Environment variables
+# python-dotenv==1.0.1
+# ...
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+# Spectacular settings
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'SanadJoo API',
+    'DESCRIPTION': 'RAG System API for SanadJoo',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
 }
