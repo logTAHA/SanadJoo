@@ -33,6 +33,10 @@ class Document(models.Model):
         choices=CHUNKING_CHOICES,
         default=CHUNKING_SEMANTIC,
     )
+    is_hierarchical = models.BooleanField(
+        _("Enable Hierarchical Chunking"),
+        default=True,
+    )
     extracted_text = models.TextField(_("Extracted Text"), blank=True, null=True)
     status = models.CharField(
         _("Processing Status"),
