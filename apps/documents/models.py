@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from .validators import validate_file_extension
 
 class Document(models.Model):
     UPLOADED = 'uploaded'
@@ -17,7 +18,7 @@ class Document(models.Model):
     ]
 
     title = models.CharField(_("Title"), max_length=255)
-    file = models.FileField(_("File"), upload_to='documents/%Y/%m/%d/')
+    file = models.FileField(_("File"), upload_to='documents/%Y/%m/%d/', validators=[validate_file_extension])
     extracted_text = models.TextField(_("Extracted Text"), blank=True, null=True)
     status = models.CharField(
         _("Processing Status"),
