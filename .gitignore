@@ -52,3 +52,6 @@ dmypy.json
 *.manifest
 *.spec
 .claude/
+
+# User Uploaded Documents
+/documents/

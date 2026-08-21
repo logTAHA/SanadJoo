@@ -1,5 +1,5 @@
 # Python & Web
-Django==5.0.3
+Django==5.1.0
 djangorestframework==3.15.1
 gunicorn==21.2.0
 
@@ -14,7 +14,15 @@ django-redis==5.4.0
 # Vector Database (ChromaDB)
 chromadb==0.4.24
 
+# Document text extraction
+langchain-community==0.4.2
+pypdf==6.4.2
+docx2txt==0.9
+
 # Environment variables
 python-dotenv==1.0.1
 PyYAML==6.0.3
 drf-spectacular==0.27.2
+
+# Background Tasks
+celery==5.4.0

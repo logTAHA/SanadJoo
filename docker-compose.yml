@@ -14,6 +14,19 @@ services:
       - chromadb
     restart: always
 
+  worker:
+    build: .
+    command: celery -A sanadjoo worker --loglevel=info
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      - postgres
+      - redis
+      - chromadb
+    restart: always
+
   postgres:
     image: postgres:16
     environment:
