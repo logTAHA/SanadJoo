@@ -48,7 +48,7 @@ services:
     restart: always
 
   chromadb:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:0.4.24
     volumes:
       - chroma_data:/chroma/chroma
     ports:
@@ -56,7 +56,7 @@ services:
     environment:
       - IS_PERSISTENT=TRUE
       - PERSIST_DIRECTORY=/chroma/chroma
-    command: --port 8001
+    command: ["run", "--host", "0.0.0.0", "--port", "8001"]
     restart: always
 
 volumes:
