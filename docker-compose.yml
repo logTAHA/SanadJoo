@@ -52,11 +52,7 @@ services:
     volumes:
       - chroma_data:/chroma/chroma
     ports:
-      - "8001:8001"
-    environment:
-      - IS_PERSISTENT=TRUE
-      - PERSIST_DIRECTORY=/chroma/chroma
-    command: --port 8001
+      - "8001:8000"
     restart: always
 
 volumes:
