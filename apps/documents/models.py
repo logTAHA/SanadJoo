@@ -3,12 +3,14 @@ from django.utils.translation import gettext_lazy as _
 
 class Document(models.Model):
     UPLOADED = 'uploaded'
+    TEXT_EXTRACTED = 'text_extracted'
     PROCESSING = 'processing'
     COMPLETED = 'completed'
     FAILED = 'failed'
 
     STATUS_CHOICES = [
         (UPLOADED, _('Uploaded')),
+        (TEXT_EXTRACTED, _('Text Extracted')),
         (PROCESSING, _('Processing')),
         (COMPLETED, _('Completed')),
         (FAILED, _('Failed')),
@@ -16,6 +18,7 @@ class Document(models.Model):
 
     title = models.CharField(_("Title"), max_length=255)
     file = models.FileField(_("File"), upload_to='documents/%Y/%m/%d/')
+    extracted_text = models.TextField(_("Extracted Text"), blank=True, null=True)
     status = models.CharField(
         _("Processing Status"),
         max_length=20,
