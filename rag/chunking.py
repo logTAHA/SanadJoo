@@ -101,16 +101,25 @@ def chunk_text_hierarchical(
     parent_chunks = chunk_text_semantic_flat(text, embeddings)
 
     for p_chunk in parent_chunks:
-        # Mark as parent
-        p_chunk.is_parent = True
-        result.append(p_chunk)
-
         # Get child chunks using recursive flat split for this parent's text
         child_chunks = chunk_text_recursive_flat(
             p_chunk.text,
             chunk_size=child_chunk_size,
             chunk_overlap=child_chunk_overlap
         )
+
+        # If the text is small enough that it wasn't split, there's no point
+        # in having both a parent and a single identical child. Just keep it
+        # as a flat chunk (neither parent nor child).
+        if len(child_chunks) <= 1:
+            p_chunk.is_parent = False
+            p_chunk.parent_id = None
+            result.append(p_chunk)
+            continue
+
+        # Otherwise, the parent was successfully split into multiple children
+        p_chunk.is_parent = True
+        result.append(p_chunk)
 
         # Mark as child and link to parent
         for c_chunk in child_chunks:
@@ -131,7 +140,7 @@ def chunk_text_semantic_flat(
     splitter = SemanticChunker(
         embeddings or OpenRouterEmbeddings(),
         breakpoint_threshold_type="percentile",
-        breakpoint_threshold_amount=80
+        breakpoint_threshold_amount=90
     )
     documents = splitter.create_documents([text])
 
