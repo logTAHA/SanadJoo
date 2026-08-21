@@ -16,6 +16,7 @@ chromadb==0.4.24
 
 # Document text extraction
 langchain-community==0.4.2
+langchain-experimental==0.4.2
 pypdf==6.4.2
 docx2txt==0.9
 
