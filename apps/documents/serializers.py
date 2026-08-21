@@ -8,6 +8,7 @@ class DocumentSerializer(serializers.ModelSerializer):
             'id',
             'title',
             'file',
+            'chunking_strategy',
             'status',
             'error_message',
             'created_at',

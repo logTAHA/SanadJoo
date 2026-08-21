@@ -17,8 +17,22 @@ class Document(models.Model):
         (FAILED, _('Failed')),
     ]
 
+    CHUNKING_RECURSIVE = 'recursive'
+    CHUNKING_SEMANTIC = 'semantic'
+
+    CHUNKING_CHOICES = [
+        (CHUNKING_RECURSIVE, _('Recursive (Fast)')),
+        (CHUNKING_SEMANTIC, _('Semantic (Accurate)')),
+    ]
+
     title = models.CharField(_("Title"), max_length=255)
     file = models.FileField(_("File"), upload_to='documents/%Y/%m/%d/', validators=[validate_file_extension])
+    chunking_strategy = models.CharField(
+        _("Chunking Strategy"),
+        max_length=20,
+        choices=CHUNKING_CHOICES,
+        default=CHUNKING_SEMANTIC,
+    )
     extracted_text = models.TextField(_("Extracted Text"), blank=True, null=True)
     status = models.CharField(
         _("Processing Status"),
