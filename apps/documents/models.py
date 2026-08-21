@@ -1,3 +1,36 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
-# Create your models here.
+class Document(models.Model):
+    UPLOADED = 'uploaded'
+    PROCESSING = 'processing'
+    COMPLETED = 'completed'
+    FAILED = 'failed'
+
+    STATUS_CHOICES = [
+        (UPLOADED, _('Uploaded')),
+        (PROCESSING, _('Processing')),
+        (COMPLETED, _('Completed')),
+        (FAILED, _('Failed')),
+    ]
+
+    title = models.CharField(_("Title"), max_length=255)
+    file = models.FileField(_("File"), upload_to='documents/%Y/%m/%d/')
+    status = models.CharField(
+        _("Processing Status"),
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=UPLOADED
+    )
+    error_message = models.TextField(_("Error Message"), blank=True, null=True)
+
+    created_at = models.DateTimeField(_("Created At"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("Updated At"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Document")
+        verbose_name_plural = _("Documents")
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
