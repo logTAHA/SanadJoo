@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 from langchain_core.embeddings import Embeddings
 
-from rag.chunking import chunk_text_semantic
+from rag.chunking import chunk_text_semantic_flat
 from rag.embeddings import OpenRouterEmbeddings
 from rag.text_extraction import TextExtractionError, extract_text
 
@@ -86,7 +86,7 @@ class EmbeddingTests(SimpleTestCase):
         )
 
     def test_semantic_chunking_uses_the_provided_embeddings_client(self):
-        chunks = chunk_text_semantic(
+        chunks = chunk_text_semantic_flat(
             'First sentence. Second sentence. Third sentence.',
             embeddings=FakeEmbeddings(),
         )

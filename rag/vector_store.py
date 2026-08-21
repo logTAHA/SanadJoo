@@ -21,7 +21,7 @@ class ChromaVectorStore:
     COLLECTION_NAME = "sanadjoo_documents"
 
     def __init__(self, host: str | None = None, port: int | None = None):
-        self.host = host or os.environ.get("CHROMA_HOST", "127.0.0.1")
+        self.host = host or os.environ.get("CHROMA_HOST", "chromadb")
         try:
             port_str = port or os.environ.get("CHROMA_PORT", "8001")
             self.port = int(port_str)
