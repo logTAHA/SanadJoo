@@ -6,4 +6,4 @@ class DocumentAdmin(admin.ModelAdmin):
     list_display = ('title', 'status', 'created_at', 'updated_at')
     list_filter = ('status', 'created_at')
     search_fields = ('title', 'error_message')
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = ('status', 'error_message', 'created_at', 'updated_at')
