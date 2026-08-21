@@ -3,6 +3,7 @@ import logging
 from celery import shared_task
 
 from .models import Document
+from rag.text_extraction import extract_text
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +25,11 @@ def process_uploaded_document(document_id):
         doc.error_message = None
         doc.save(update_fields=['status', 'error_message', 'updated_at'])
 
-        # TODO: Extract text from the file and send it to ChromaDB via the RAG module.
-        # Do not mark the document as completed until those steps are implemented.
-        logger.info("Document %s is ready for text extraction.", document_id)
+        doc.extracted_text = extract_text(doc.file.path)
+        doc.status = Document.TEXT_EXTRACTED
+        doc.save(update_fields=['extracted_text', 'status', 'updated_at'])
+
+        logger.info("Extracted text from document %s.", document_id)
     except Exception as exc:
         logger.exception("Document processing failed for document %s.", document_id)
         Document.objects.filter(id=document_id).update(
