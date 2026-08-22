@@ -17,9 +17,20 @@ class MessageInline(admin.TabularInline):
 
 
 class AskQuestionForm(forms.Form):
-    question = forms.CharField(widget=forms.Textarea(attrs={'rows': 3, 'cols': 80}), label='سوال')
-    k = forms.IntegerField(initial=5, min_value=1, max_value=20, label='تعداد نتایج (k)')
-    max_distance = forms.FloatField(initial=0.5, min_value=0.0, max_value=2.0, label='حداکثر فاصله (max_distance)')
+    question = forms.CharField(
+        widget=forms.Textarea(attrs={'rows': 4, 'cols': 90, 'placeholder': 'Enter your question...'}),
+        label='Question'
+    )
+    k = forms.IntegerField(
+        initial=5, min_value=1, max_value=20,
+        label='Top-K Results',
+        help_text='Number of chunks to retrieve (default: 5)'
+    )
+    max_distance = forms.FloatField(
+        initial=0.3, min_value=0.0, max_value=2.0, step_size=0.1,
+        label='Max Distance (Cosine)',
+        help_text='Cosine distance threshold. Lower = stricter match. 0.3–0.5 recommended for text-embedding-3-small. Default: 0.3'
+    )
 
 
 @admin.register(Conversation)
@@ -39,22 +50,22 @@ class ConversationAdmin(admin.ModelAdmin):
 
     def message_count(self, obj):
         return obj.messages.count()
-    message_count.short_description = 'تعداد پیام‌ها'
+    message_count.short_description = 'Messages'
 
     def ask_link(self, obj):
-        return format_html('<a class="button" href="{}">پرسیدن سوال</a>', f'{obj.pk}/ask/')
-    ask_link.short_description = 'عملیات'
+        return format_html('<a class="button" href="{}">Ask Question</a>', f'{obj.pk}/ask/')
+    ask_link.short_description = 'Actions'
 
     def ask_form(self, obj):
         if obj.pk:
             form = AskQuestionForm()
             return format_html(
-                '<form method="post" action="{}/ask/">{}<input type="submit" class="button" value="ارسال سوال" /></form>',
+                '<form method="post" action="{}/ask/">{}</form>',
                 obj.pk,
-                form.as_p()
+                form.as_p() + '<input type="submit" class="button" value="Ask & Get Answer" />'
             )
-        return 'ابتدا مکالمه را ذخیره کنید.'
-    ask_form.short_description = 'پرسیدن سوال جدید'
+        return 'Save the conversation first.'
+    ask_form.short_description = 'Ask a Question'
 
     def ask_question_view(self, request, object_id):
         conversation = self.get_object(request, object_id)
@@ -89,7 +100,7 @@ class ConversationAdmin(admin.ModelAdmin):
                     generator = OpenRouterGenerator()
                     answer = generator.generate_answer(query=question, contexts=contexts)
                 except Exception as e:
-                    self.message_user(request, f'خطا در تولید جواب: {e}', messages.ERROR)
+                    self.message_user(request, f'Error generating answer: {e}', messages.ERROR)
                     return redirect('.')
 
                 # Save assistant message
@@ -105,7 +116,7 @@ class ConversationAdmin(admin.ModelAdmin):
                     conversation.title = question[:255]
                     conversation.save(update_fields=['title'])
 
-                self.message_user(request, 'جواب با موفقیت تولید و ذخیره شد.', messages.SUCCESS)
+                self.message_user(request, 'Answer generated and saved successfully.', messages.SUCCESS)
                 return redirect('.')
 
         return redirect('.')
@@ -125,4 +136,4 @@ class MessageAdmin(admin.ModelAdmin):
 
     def content_preview(self, obj):
         return obj.content[:100] + ('...' if len(obj.content) > 100 else '')
-    content_preview.short_description = 'متن'
+    content_preview.short_description = 'Content'
