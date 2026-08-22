@@ -6,7 +6,7 @@
 {% if original and show_ask_form %}
 <div class="module" style="margin-top: 20px;">
     <h2>Ask a Question</h2>
-    <form method="post" action="{{ original.pk }}/ask/">
+    <form method="post" action="{% url 'admin:qa_conversation_ask' original.pk %}">
         {% csrf_token %}
         <div class="form-row">
             <label for="id_question">Question:</label>

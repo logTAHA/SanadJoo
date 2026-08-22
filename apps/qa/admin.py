@@ -43,8 +43,9 @@ class ConversationAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         urls = super().get_urls()
+        # Custom URL at the same level as change view: /<pk>/ask/
         custom_urls = [
-            path('<path:object_id>/ask/', self.admin_site.admin_view(self.ask_question_view), name='qa_conversation_ask'),
+            path('<int:object_id>/ask/', self.admin_site.admin_view(self.ask_question_view), name='qa_conversation_ask'),
         ]
         return custom_urls + urls
 
