@@ -1,0 +1,27 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls %}
+
+{% block after_field_sets %}
+{{ block.super }}
+{% if original and show_ask_form %}
+<div class="module" style="margin-top: 20px;">
+    <h2>پرسیدن سوال جدید</h2>
+    <form method="post" action="{{ original.pk }}/ask/">
+        {% csrf_token %}
+        <div class="form-row">
+            <label for="id_question">سوال:</label>
+            <textarea name="question" id="id_question" rows="4" cols="80" required></textarea>
+        </div>
+        <div class="form-row">
+            <label for="id_k">تعداد نتایج (k):</label>
+            <input type="number" name="k" id="id_k" value="5" min="1" max="20" />
+        </div>
+        <div class="form-row">
+            <label for="id_max_distance">حداکثر فاصله (max_distance):</label>
+            <input type="number" name="max_distance" id="id_max_distance" value="0.5" min="0" max="2" step="0.1" />
+        </div>
+        <input type="submit" class="button" value="ارسال و دریافت جواب" />
+    </form>
+</div>
+{% endif %}
+{% endblock %}
