@@ -27,8 +27,15 @@ RUN pip install --upgrade pip \
 # Copy project
 COPY . /app/
 
+# Copy entrypoint script and make it executable
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 # Expose port
 EXPOSE 8000
+
+# Set entrypoint
+ENTRYPOINT ["/entrypoint.sh"]
 
 # Command to run on container start
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "sanadjoo.wsgi:application"]
