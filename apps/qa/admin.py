@@ -12,8 +12,34 @@ from rag.generator import OpenRouterGenerator
 class MessageInline(admin.TabularInline):
     model = Message
     extra = 0
-    readonly_fields = ('role', 'content', 'context_chunks', 'created_at')
     can_delete = False
+
+    def display_context_chunks(self, obj):
+        if not obj.context_chunks:
+            return '-'
+        import json
+        from django.utils.html import format_html
+        chunks = obj.context_chunks
+        if isinstance(chunks, str):
+            try:
+                chunks = json.loads(chunks)
+            except Exception:
+                return format_html('<pre>{}</pre>', chunks)
+        html_parts = ['<pre style="max-height: 200px; overflow: auto; font-size: 11px;">']
+        for i, chunk in enumerate(chunks, 1):
+            doc_id = chunk.get('document_id', 'N/A')
+            is_parent = chunk.get('is_parent', False)
+            distance = chunk.get('distance', 'N/A')
+            text_preview = chunk.get('text', '')[:150]
+            html_parts.append(
+                f'Chunk {i}: Doc {doc_id} | Parent: {is_parent} | Dist: {distance}\n'
+                f'{text_preview}...\n{"-" * 40}\n'
+            )
+        html_parts.append('</pre>')
+        return format_html(''.join(html_parts))
+    display_context_chunks.short_description = 'Context Chunks'
+
+    readonly_fields = ('role', 'content', 'display_context_chunks', 'created_at')
 
 
 class AskQuestionForm(forms.Form):
@@ -26,18 +52,13 @@ class AskQuestionForm(forms.Form):
         label='Top-K Results',
         help_text='Number of chunks to retrieve (default: 5)'
     )
-    max_distance = forms.FloatField(
-        initial=0.3, min_value=0.0, max_value=2.0, step_size=0.1,
-        label='Max Distance (Cosine)',
-        help_text='Cosine distance threshold. Lower = stricter match. 0.3–0.5 recommended for text-embedding-3-small. Default: 0.3'
-    )
 
 
 @admin.register(Conversation)
 class ConversationAdmin(admin.ModelAdmin):
     list_display = ('title', 'created_at', 'updated_at', 'message_count', 'ask_link')
     search_fields = ('title',)
-    readonly_fields = ('created_at', 'updated_at', 'ask_form')
+    readonly_fields = ('created_at', 'updated_at')
     inlines = [MessageInline]
     change_form_template = 'admin/qa/conversation/change_form.html'
 
@@ -57,29 +78,19 @@ class ConversationAdmin(admin.ModelAdmin):
         return format_html('<a class="button" href="{}">Ask Question</a>', f'{obj.pk}/ask/')
     ask_link.short_description = 'Actions'
 
-    def ask_form(self, obj):
-        if obj.pk:
-            form = AskQuestionForm()
-            return format_html(
-                '<form method="post" action="{}/ask/">{}</form>',
-                obj.pk,
-                form.as_p() + '<input type="submit" class="button" value="Ask & Get Answer" />'
-            )
-        return 'Save the conversation first.'
-    ask_form.short_description = 'Ask a Question'
-
     def ask_question_view(self, request, object_id):
         conversation = self.get_object(request, object_id)
         if conversation is None:
-            self.message_user(request, 'مکالمه یافت نشد.', messages.ERROR)
+            self.message_user(request, 'Conversation not found.', messages.ERROR)
             return redirect('..')
+
+        change_url = f'../../{object_id}/change/'
 
         if request.method == 'POST':
             form = AskQuestionForm(request.POST)
             if form.is_valid():
                 question = form.cleaned_data['question']
                 k = form.cleaned_data['k']
-                max_distance = form.cleaned_data['max_distance']
 
                 # Save user message
                 Message.objects.create(
@@ -93,7 +104,6 @@ class ConversationAdmin(admin.ModelAdmin):
                 contexts = retriever.retrieve_context(
                     query=question,
                     k=k,
-                    max_distance=max_distance,
                 )
 
                 # Generate answer
@@ -102,7 +112,7 @@ class ConversationAdmin(admin.ModelAdmin):
                     answer = generator.generate_answer(query=question, contexts=contexts)
                 except Exception as e:
                     self.message_user(request, f'Error generating answer: {e}', messages.ERROR)
-                    return redirect('.')
+                    return redirect(change_url)
 
                 # Save assistant message
                 Message.objects.create(
@@ -118,9 +128,9 @@ class ConversationAdmin(admin.ModelAdmin):
                     conversation.save(update_fields=['title'])
 
                 self.message_user(request, 'Answer generated and saved successfully.', messages.SUCCESS)
-                return redirect('.')
+                return redirect(change_url)
 
-        return redirect('.')
+        return redirect(change_url)
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         extra_context = extra_context or {}
@@ -133,8 +143,44 @@ class MessageAdmin(admin.ModelAdmin):
     list_display = ('conversation', 'role', 'content_preview', 'created_at')
     list_filter = ('role', 'created_at')
     search_fields = ('content',)
-    readonly_fields = ('context_chunks', 'created_at')
+    exclude = ('context_chunks',)  # Hide the editable JSON field
+    readonly_fields = ('display_context_chunks', 'created_at')
 
     def content_preview(self, obj):
         return obj.content[:100] + ('...' if len(obj.content) > 100 else '')
     content_preview.short_description = 'Content'
+
+    def display_context_chunks(self, obj):
+        """Display context chunks safely, handling missing document references."""
+        if not obj.context_chunks:
+            return '-'
+
+        import json
+        from django.utils.html import format_html
+
+        chunks = obj.context_chunks
+        if isinstance(chunks, str):
+            try:
+                chunks = json.loads(chunks)
+            except Exception:
+                return format_html('<pre>{}</pre>', chunks)
+
+        html_parts = ['<pre style="max-height: 300px; overflow: auto;">']
+        for i, chunk in enumerate(chunks, 1):
+            doc_id = chunk.get('document_id', 'N/A')
+            is_parent = chunk.get('is_parent', False)
+            distance = chunk.get('distance', 'N/A')
+            text_preview = chunk.get('text', '')[:200]
+
+            html_parts.append(
+                f'Chunk {i}:\n'
+                f'  Document ID: {doc_id}\n'
+                f'  Parent: {is_parent}\n'
+                f'  Distance: {distance}\n'
+                f'  Text: {text_preview}...\n'
+                f'{"-" * 50}\n'
+            )
+        html_parts.append('</pre>')
+
+        return format_html(''.join(html_parts))
+    display_context_chunks.short_description = 'Context Chunks'
