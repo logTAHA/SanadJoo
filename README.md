@@ -4,6 +4,7 @@ SanadJoo is a RAG (Retrieval-Augmented Generation) system.
 
 ## Table of Contents
 - [Installation](#installation)
+- [API Documentation](docs/api.md)
 
 ## Installation
 
