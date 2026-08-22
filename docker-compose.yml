@@ -1,11 +1,9 @@
 services:
   web:
-    build: .
-    command: python manage.py runserver 0.0.0.0:8000
+    image: logtaha/sanadjoo-web:latest
+    pull_policy: always
     env_file:
       - .env
-    volumes:
-      - .:/app
     ports:
       - "8000:8000"
     depends_on:
@@ -14,23 +12,23 @@ services:
       redis:
         condition: service_started
       chromadb:
-        condition: service_healthy
+        condition: service_started
     restart: always
 
   worker:
-    build: .
+    image: logtaha/sanadjoo-worker:latest
+    pull_policy: always
+    # The image's default CMD is gunicorn; the worker must run celery instead.
     command: celery -A sanadjoo worker --loglevel=info
     env_file:
       - .env
-    volumes:
-      - .:/app
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_started
       chromadb:
-        condition: service_healthy
+        condition: service_started
     restart: always
 
   postgres:
@@ -65,11 +63,6 @@ services:
     ports:
       - "8001:8000"
     restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8000'"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
 volumes:
   postgres_data:
