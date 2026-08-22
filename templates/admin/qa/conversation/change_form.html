@@ -1,31 +1,34 @@
 {% extends "admin/change_form.html" %}
 {% load i18n admin_urls %}
 
+{# The visible form fields. NOTE: this block renders INSIDE the admin's main <form>,
+   so a nested <form> here would be dropped by the browser and submit the outer form.
+   That's why the fields carry form="ask-form" and the actual <form> lives in the footer block. #}
 {% block after_field_sets %}
 {{ block.super }}
 {% if original and show_ask_form %}
 <div class="module" style="margin-top: 20px;">
     <h2>Ask a Question</h2>
-    <form method="post" action="{% url 'admin:qa_conversation_ask' original.pk %}">
-        {% csrf_token %}
-        <div class="form-row">
-            <label for="id_question">Question:</label>
-            <textarea name="question" id="id_question" rows="4" cols="90" required placeholder="Enter your question here..."></textarea>
-        </div>
-        <div class="form-row">
-            <label for="id_k">Top-K Results:</label>
-            <input type="number" name="k" id="id_k" value="5" min="1" max="20" />
-            <p class="help">Number of chunks to retrieve (default: 5)</p>
-        </div>
-        <div class="form-row">
-            <label for="id_max_distance">Max Distance (Cosine):</label>
-            <input type="number" name="max_distance" id="id_max_distance" value="0.3" min="0" max="2" step="0.1" />
-            <p class="help">Cosine distance threshold. Lower = stricter match. 0.3–0.5 recommended for text-embedding-3-small.</p>
-        </div>
-        <div class="submit-row" style="margin-top: 10px;">
-            <input type="submit" class="default" value="Ask & Get Answer" />
-        </div>
-    </form>
+    <div class="form-row">
+        <label for="id_question">Question:</label>
+        <textarea name="question" id="id_question" form="ask-form" rows="4" cols="90" required placeholder="Enter your question here..."></textarea>
+    </div>
+    <div class="form-row">
+        <label for="id_k">Top-K Results:</label>
+        <input type="number" name="k" id="id_k" form="ask-form" value="5" min="1" max="20" />
+        <p class="help">Number of chunks to retrieve (default: 5)</p>
+    </div>
+    <div class="submit-row" style="margin-top: 10px;">
+        <input type="submit" form="ask-form" class="default" value="Ask & Get Answer" />
+    </div>
 </div>
 {% endif %}
+{% endblock %}
+
+{# The real form, placed here because the footer block is outside the admin's main <form>. #}
+{% block footer %}
+{% if original and show_ask_form %}
+<form id="ask-form" method="post" action="{% url 'admin:qa_conversation_ask' original.pk %}">{% csrf_token %}</form>
+{% endif %}
+{{ block.super }}
 {% endblock %}

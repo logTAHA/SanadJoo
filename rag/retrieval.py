@@ -1,7 +1,12 @@
 """Retrieval logic for fetching and assembling context from the vector store."""
 
-from typing import List, Dict, Any, Set
+import logging
+from typing import List, Dict, Any
+
 from rag.vector_store import ChromaVectorStore
+
+logger = logging.getLogger(__name__)
+
 
 class RAGRetriever:
     def __init__(self, vector_store: ChromaVectorStore | None = None):
@@ -11,67 +16,80 @@ class RAGRetriever:
         self,
         query: str,
         k: int = 5,
-        max_distance: float = 0.5,
         document_ids: List[int] | None = None
     ) -> List[Dict[str, Any]]:
         """
         Retrieves context for a query handling hierarchical chunks (parent/child/orphan).
 
         Process:
-        1. Query ChromaDB for top-K matching child/orphan chunks (using max_distance threshold).
-        2. Identify which chunks are children (have parent_id) and which are orphans.
-        3. Fetch parent chunks for the children.
-        4. Assemble and deduplicate final contexts (mix of parents and orphans).
+        1. Query ChromaDB for the top-K matching child/orphan chunks.
+        2. Substitute each matched child chunk with its parent chunk; orphan chunks pass through.
+        3. Deduplicate (several children may map to the same parent) and rank the final
+           contexts by relevance (best matched child distance for parents).
         """
-        # Step 1: Search for base chunks (children + orphans)
         base_results = self.vector_store.search_chunks(
             query=query,
             k=k,
-            max_distance=max_distance,
             document_ids=document_ids
         )
 
         if not base_results:
+            logger.info("Retrieval found no chunks for query: %r", query[:100])
             return []
 
-        parent_ids_to_fetch: Set[str] = set()
-        orphan_results: List[Dict[str, Any]] = []
+        # parent_id -> best (smallest) distance among its matched children
+        parent_best_distance: Dict[str, float] = {}
+        contexts: List[Dict[str, Any]] = []
 
-        # Step 2: Separate children (need parent) and orphans
         for result in base_results:
             metadata = result.get("metadata", {})
             parent_id = metadata.get("parent_id")
 
             if parent_id:
-                parent_ids_to_fetch.add(parent_id)
+                distance = result.get("distance")
+                if parent_id not in parent_best_distance or (
+                    distance is not None and distance < parent_best_distance[parent_id]
+                ):
+                    parent_best_distance[parent_id] = distance
             else:
-                orphan_results.append(result)
+                contexts.append({
+                    "id": result["id"],
+                    "text": result["text"],
+                    "document_id": metadata.get("document_id"),
+                    "is_parent": False,
+                    "distance": result.get("distance"),
+                })
 
-        # Step 3: Fetch parents
-        parent_results: List[Dict[str, Any]] = []
-        if parent_ids_to_fetch:
-            parent_results = self.vector_store.get_chunks_by_ids(list(parent_ids_to_fetch))
+        # Fetch parents and substitute them for their matched children
+        if parent_best_distance:
+            parents_by_id = {
+                parent["id"]: parent
+                for parent in self.vector_store.get_chunks_by_ids(list(parent_best_distance))
+            }
 
-        # Step 4: Assemble final list of contexts
-        final_contexts = []
+            for parent_id, best_distance in parent_best_distance.items():
+                parent = parents_by_id.get(parent_id)
+                if parent is None:
+                    logger.warning("Parent chunk %s not found in vector store.", parent_id)
+                    continue
 
-        # Add parents
-        for parent in parent_results:
-            final_contexts.append({
-                "id": parent["id"],
-                "text": parent["text"],
-                "document_id": parent.get("metadata", {}).get("document_id"),
-                "is_parent": True,
-            })
+                contexts.append({
+                    "id": parent["id"],
+                    "text": parent["text"],
+                    "document_id": parent.get("metadata", {}).get("document_id"),
+                    "is_parent": True,
+                    "distance": best_distance,
+                })
 
-        # Add orphans
-        for orphan in orphan_results:
-            final_contexts.append({
-                "id": orphan["id"],
-                "text": orphan["text"],
-                "document_id": orphan.get("metadata", {}).get("document_id"),
-                "is_parent": False,
-                "distance": orphan.get("distance")
-            })
+        # Restore relevance order across parents and orphans
+        contexts.sort(
+            key=lambda ctx: ctx["distance"] if ctx["distance"] is not None else float("inf")
+        )
 
-        return final_contexts
+        parent_count = sum(1 for ctx in contexts if ctx["is_parent"])
+        logger.info(
+            "Retrieved %d contexts (%d parents, %d orphans) from %d matched chunks for query: %r",
+            len(contexts), parent_count, len(contexts) - parent_count, len(base_results), query[:100]
+        )
+
+        return contexts

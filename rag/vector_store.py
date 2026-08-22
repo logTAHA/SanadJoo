@@ -1,5 +1,6 @@
 """Vector DB utilities using ChromaDB."""
 
+import logging
 import os
 from typing import List, Dict, Any
 
@@ -9,6 +10,8 @@ from chromadb.api.models.Collection import Collection
 
 from rag.chunking import Chunk
 from rag.embeddings import OpenRouterEmbeddings
+
+logger = logging.getLogger(__name__)
 
 
 class VectorStoreError(Exception):
@@ -94,12 +97,11 @@ class ChromaVectorStore:
     def search_chunks(
         self, 
         query: str, 
-        k: int = 5, 
-        max_distance: float = 0.5,
+        k: int = 5,
         document_ids: List[int] | None = None
     ) -> List[Dict[str, Any]]:
         """
-        Search for top-K chunks matching the query, with a distance threshold.
+        Search for the top-K chunks closest to the query (always returns up to k).
         Filters to only search children or orphan chunks (is_parent=False).
         """
         collection = self._get_or_create_collection()
@@ -138,21 +140,25 @@ class ChromaVectorStore:
             raise VectorStoreError(f"Failed to query ChromaDB: {e}")
             
         if not results or not results["ids"] or not results["ids"][0]:
+            logger.warning("ChromaDB returned no results for query.")
             return []
-            
+
+        # Log raw distances before filtering
+        raw_distances = results["distances"][0]
+        logger.info(
+            "ChromaDB returned %d results. Distances: %s",
+            len(raw_distances), raw_distances
+        )
+
         parsed_results = []
         for i in range(len(results["ids"][0])):
-            distance = results["distances"][0][i]
-            if distance > max_distance:
-                continue
-                
             parsed_results.append({
                 "id": results["ids"][0][i],
                 "text": results["documents"][0][i],
                 "metadata": results["metadatas"][0][i],
-                "distance": distance
+                "distance": results["distances"][0][i]
             })
-            
+
         return parsed_results
 
     def get_chunks_by_ids(self, chunk_ids: List[str]) -> List[Dict[str, Any]]:
