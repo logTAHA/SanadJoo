@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -7,6 +8,7 @@ from .serializers import (
     ConversationListSerializer,
     ConversationDetailSerializer,
     AskQuestionSerializer,
+    AskResponseSerializer,
 )
 from rag.retrieval import RAGRetriever
 from rag.generator import OpenRouterGenerator
@@ -20,6 +22,20 @@ class ConversationViewSet(viewsets.ModelViewSet):
             return ConversationDetailSerializer
         return ConversationListSerializer
 
+    @extend_schema(
+        request=AskQuestionSerializer,
+        responses={200: AskResponseSerializer},
+        summary="Ask a question in a conversation",
+        description="""
+        Submit a question to an existing conversation.
+        The system will:
+        1. Save the user's question as a Message
+        2. Retrieve relevant context from documents via ChromaDB
+        3. Generate an AI response using the retrieved context
+        4. Save the AI's response as a Message
+        5. Return the answer along with the context chunks used
+        """
+    )
     @action(detail=True, methods=['post'], url_path='ask')
     def ask(self, request, pk=None):
         conversation = self.get_object()

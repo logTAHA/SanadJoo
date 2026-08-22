@@ -30,3 +30,13 @@ class ConversationDetailSerializer(serializers.ModelSerializer):
 class AskQuestionSerializer(serializers.Serializer):
     question = serializers.CharField(required=True, min_length=1)
     k = serializers.IntegerField(required=False, default=5, min_value=1, max_value=20)
+
+
+class AskResponseSerializer(serializers.Serializer):
+    answer = serializers.CharField(help_text="The AI-generated answer to the user's question.")
+    context_chunks = serializers.ListField(
+        child=serializers.DictField(),
+        allow_null=True,
+        help_text="The document chunks retrieved from ChromaDB that were used to answer the question."
+    )
+    message_id = serializers.UUIDField(help_text="The unique identifier of the generated assistant message.")
