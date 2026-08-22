@@ -1,9 +1,10 @@
 from django.db import transaction
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import post_save, pre_save, pre_delete
 from django.dispatch import receiver
 
 from .models import Document
 from .tasks import process_uploaded_document
+from rag.vector_store import ChromaVectorStore
 
 
 @receiver(pre_save, sender=Document)
@@ -37,3 +38,19 @@ def trigger_document_processing(sender, instance, created, **kwargs):
 
         if hasattr(instance, '_file_changed'):
             delattr(instance, '_file_changed')
+
+
+@receiver(pre_delete, sender=Document)
+def delete_document_chunks(sender, instance, **kwargs):
+    """
+    Delete associated chunks from ChromaDB when a document is deleted.
+    """
+    try:
+        vector_store = ChromaVectorStore()
+        collection = vector_store._get_or_create_collection()
+
+        # Delete all chunks for this document_id
+        collection.delete(where={"document_id": instance.pk})
+    except Exception:
+        # Log but don't block deletion
+        pass

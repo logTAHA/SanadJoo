@@ -10,6 +10,7 @@ urlpatterns = [
     
     # API endpoints
     path('api/', include('apps.documents.urls')),
+    path('api/', include('apps.qa.urls')),
 
     # Swagger & Redoc Endpoints
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
